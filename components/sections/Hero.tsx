@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { HERO_STATS, SITE_CONFIG } from "@/data/site";
 
 /* ------------------------------------------------------------------ */
 /*  Data & Brand Color Constants                                      */
@@ -8,11 +9,7 @@ import React, { useEffect, useRef, useState } from "react";
 const ACCENT = "rgb(230, 127, 31)";
 const EMERALD = "rgb(26, 120, 100)";
 
-const STATS = [
-  { number: "2+", label: "Years Experience" },
-  { number: "10+", label: "Projects Delivered" },
-  { number: "5+", label: "Happy Clients" },
-];
+const STATS = HERO_STATS;
 
 type Tip = "top" | "bottom";
 const MARKETING_TOOLS: {
@@ -186,9 +183,9 @@ export default function Hero() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    name: "Sarah Nkansah - Certified Digital Marketing Consultant",
-    image: "https://yourdomain.com/assets/img/profile/sarah.jpeg",
-    jobTitle: "Digital Marketing Consultant",
+    name: `${SITE_CONFIG.name} - Certified Digital Marketing Consultant`,
+    image: `${SITE_CONFIG.siteUrl}${SITE_CONFIG.heroImage}`,
+    jobTitle: SITE_CONFIG.role,
     description:
       "High-impact search engine optimization (SEO), Google Ads PPC, HubSpot CRM pipelines, and strategic campaigns engineered for scalable growth.",
     knowsAbout: [

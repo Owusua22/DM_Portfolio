@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { SITE_CONFIG } from "@/data/site";
 
-type Status = "idle" | "loading" | "success" | "error";
+type Status = "idle" | "success" | "error";
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const form = event.currentTarget;
@@ -18,32 +19,34 @@ export default function ContactForm() {
     const subject = formData.get("subject")?.toString().trim() || "";
     const messageText = formData.get("message")?.toString().trim() || "";
 
-    setStatus("loading");
-    setMessage("");
-
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ name, email, subject, message: messageText }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setStatus("success");
-        setMessage("Your message has been sent successfully! Thank you.");
-        form.reset();
-      } else {
-        setStatus("error");
-        setMessage(data.error || "Failed to send message. Please try again.");
-      }
-    } catch (error) {
+    if (!name || !email || !subject || !messageText) {
       setStatus("error");
-      setMessage("Something went wrong. Please try again later.");
+      setMessage("Please fill in all required fields.");
+      return;
     }
+
+    const emailBody = [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      "",
+      "Message:",
+      messageText,
+    ].join("\n");
+
+    const mailtoHref = `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(emailBody)}`;
+
+    // Open the visitor's default email app with the pre-filled message (zero backend required)
+    const link = document.createElement("a");
+    link.href = mailtoHref;
+    link.click();
+
+    setStatus("success");
+    setMessage(
+      `Your email client has been opened with your message to ${SITE_CONFIG.email}. Thank you!`
+    );
+    form.reset();
   };
 
   return (
@@ -59,7 +62,7 @@ export default function ContactForm() {
           />
         </div>
 
-        <div className="col-12 ">
+        <div className="col-12">
           <input
             type="email"
             className="form-control"
@@ -104,7 +107,6 @@ export default function ContactForm() {
           <button
             type="submit"
             aria-label="Send Message"
-            disabled={status === "loading"}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -123,11 +125,9 @@ export default function ContactForm() {
               boxShadow: "0 10px 24px rgba(249, 115, 22, 0.25)",
               transition:
                 "background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease",
-              cursor: status === "loading" ? "not-allowed" : "pointer",
-              opacity: status === "loading" ? 0.7 : 1,
+              cursor: "pointer",
             }}
             onMouseEnter={(e) => {
-              if (status === "loading") return;
               e.currentTarget.style.backgroundColor = "#ea580c";
               e.currentTarget.style.transform = "translateY(-1px)";
               e.currentTarget.style.boxShadow =
@@ -140,7 +140,7 @@ export default function ContactForm() {
                 "0 10px 24px rgba(249, 115, 22, 0.25)";
             }}
           >
-            {status === "loading" ? "Sending..." : "Send Message"}
+            Send Message
           </button>
         </div>
       </div>

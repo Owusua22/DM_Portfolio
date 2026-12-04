@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SITE_CONFIG } from "@/data/site";
 import useScrollspy from "@/hooks/useScrollspy";
 
 /* ------------------------------------------------------------------ */
@@ -13,14 +14,12 @@ const ACCENT_DARK = "#ea580c";
 const INK = "#0f2f2a";
 const MUTED = "#4b625d";
 
-const CV_URL =
-  "https://docs.google.com/document/d/1Pmcbvd40JZOOOif5ZDMEN1pvnzQQ4RLF/edit?usp=sharing&ouid=107535406430937442471&rtpof=true&sd=true";
-const LINKEDIN_URL = "https://www.linkedin.com/in/sarah-nkansah";
+const CV_URL = SITE_CONFIG.cvUrl;
+const LINKEDIN_URL = SITE_CONFIG.linkedinUrl;
 
 const SECTION_LINKS = [
   { href: "#hero",      label: "Home",     icon: "bi-house-door" },
   { href: "#about",     label: "About",    icon: "bi-person" },
-  { href: "#resume",    label: "Resume",   icon: "bi-file-earmark-text" },
   { href: "#portfolio", label: "Projects", icon: "bi-grid" },
   { href: "#contact",   label: "Contact",  icon: "bi-chat-dots" },
 ];

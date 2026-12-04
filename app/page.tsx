@@ -4,15 +4,14 @@ import About from "@/components/sections/About";
 import Contact from "@/components/sections/Contact";
 import Hero from "@/components/sections/Hero";
 import Portfolio from "@/components/sections/Portfolio";
-import Resume from "@/components/sections/Resume";
-
 import Skills from "@/components/sections/Skills";
 import Testimonials from "@/components/sections/Testimonials";
+import { SITE_CONFIG } from "@/data/site";
 
 // ------------------------------------------------------------------
 //  Metadata Configuration (Next.js App Router SEO Engine)
 // ------------------------------------------------------------------
-const siteUrl = "https://sarahnkansah.com"; // Replace with your live production domain
+const siteUrl = SITE_CONFIG.siteUrl;
 
 export const metadata: Metadata = {
   title: "Sarah Nkansah | Certified Digital Marketing Consultant & SEO Specialist",
@@ -72,9 +71,7 @@ const structuralSchema = {
       "description": "Certified Digital Marketing Consultant specializing in Search Engine Optimization, conversion rate tuning, paid traffic, and UGC production.",
       "url": siteUrl,
       "sameAs": [
-        "https://www.linkedin.com/in/your-handle", // Replace with your actual LinkedIn profile
-        "https://www.instagram.com/your-handle",   // Replace with your actual Instagram profile
-        "https://www.tiktok.com/@your-handle"       // Replace with your actual TikTok profile
+        SITE_CONFIG.linkedinUrl
       ],
       "knowsAbout": [
         "Search Engine Optimization (SEO)",
@@ -115,18 +112,14 @@ export default function HomePage() {
       />
 
       <BodyClass className="index-page" />
-      
+
       {/* Semantic Sections Structuring */}
-      <main id="main">
-        <Hero />
-        <About />
-        <Skills />
-        <Resume />
-        <Portfolio />
-        <Testimonials />
-      
-        <Contact />
-      </main>
+      <Hero />
+      <About />
+      <Skills />
+      <Portfolio />
+      <Testimonials />
+      <Contact />
     </>
   );
 }
