@@ -2,137 +2,14 @@
 
 import { useEffect, useState } from "react";
 import SectionTitle from "@/components/SectionTitle";
-import { supabase } from "@/lib/supabase";
-
-// ---------- Types ----------
-type SourceType = "case_study" | "project" | "design" | "video";
-
-interface PortfolioItem {
-  id: string;
-  image: string;
-  title: string;
-  description: string;
-  summary?: string;
-  category: string;
-  sourceType: SourceType;
-  videoUrl?: string;
-  projectUrl?: string;
-  driveUrl?: string;
-  date?: string;
-  client?: string;
-  year?: string;
-  role?: string;
-  tools?: string[];
-  services?: string[];
-  situation?: string;
-  task?: string;
-  action?: string;
-  results?: string;
-  result?: string;
-  impactLabel?: string;
-  platform?: string;
-  isFeatured?: boolean;
-  galleryImages: string[];
-}
-
-const TABS: { key: SourceType; label: string }[] = [
-  { key: "case_study", label: "Case Studies" },
-  { key: "project", label: "Projects" },
-  { key: "design", label: "Design Projects" },
-  { key: "video", label: "UGC Videos" },
-];
+import { PORTFOLIO_ITEMS, PORTFOLIO_TABS } from "@/data/portfolio";
+import type { PortfolioItem, SourceType } from "@/lib/types";
 
 const ACCENT_ORANGE = "rgb(230, 127, 31)";
 const DEEP_EMERALD = "rgb(26, 120, 100)";
 
-// ---------- Helpers ----------
-const isYouTubeUrl = (url: string): boolean =>
-  /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)/.test(url);
-const isVimeoUrl = (url: string): boolean => /vimeo\.com\/\d+/.test(url);
-const youtubeEmbedUrl = (url: string): string => {
-  const match = url.match(
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&?#]+)/
-  );
-  return match ? `https://www.youtube.com/embed/${match[1]}` : url;
-};
-const vimeoEmbedUrl = (url: string): string => {
-  const match = url.match(/vimeo\.com\/(\d+)/);
-  return match ? `https://player.vimeo.com/video/${match[1]}` : url;
-};
-
-function parseGalleryImages(
-  gallery: unknown,
-  fallbackImage?: string
-): string[] {
-  const images: string[] = [];
-  if (fallbackImage && fallbackImage.trim()) images.push(fallbackImage.trim());
-  if (!gallery) return images;
-  if (Array.isArray(gallery)) {
-    gallery.forEach((item) => {
-      if (typeof item === "string" && item.trim()) images.push(item.trim());
-    });
-    return images;
-  }
-  if (typeof gallery === "string") {
-    const trimmed = gallery.trim();
-    if (!trimmed) return images;
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed)) {
-        parsed.forEach((item) => {
-          if (typeof item === "string" && item.trim())
-            images.push(item.trim());
-        });
-        return images;
-      }
-    } catch {}
-    if (trimmed.includes(",")) {
-      trimmed.split(",").forEach((item) => {
-        const url = item.trim();
-        if (url) images.push(url);
-      });
-      return images;
-    }
-    if (trimmed.startsWith("http")) {
-      images.push(trimmed);
-    }
-  }
-  return images;
-}
-
-function normalizeStringArray(value: unknown): string[] | undefined {
-  if (!value) return undefined;
-  if (Array.isArray(value)) {
-    return value
-      .filter((item) => typeof item === "string" && item.trim() !== "")
-      .map((item) => String(item).trim());
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return undefined;
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed)) {
-        return parsed
-          .filter((item) => typeof item === "string" && item.trim() !== "")
-          .map((item) => String(item).trim());
-      }
-    } catch {}
-    if (trimmed.includes(",")) {
-      return trimmed
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item !== "");
-    }
-    return [trimmed];
-  }
-  return undefined;
-}
-
 export default function Portfolio() {
   const [activeTab, setActiveTab] = useState<SourceType>("case_study");
-  const [items, setItems] = useState<PortfolioItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedGalleryImage, setSelectedGalleryImage] = useState<string>("");
@@ -154,141 +31,23 @@ export default function Portfolio() {
     setModalOpen(true);
   };
 
-  // ---------- Scroll lock ----------
+  // ---------- Scroll lock & Escape key ----------
   useEffect(() => {
     if (!modalOpen) return;
     document.body.style.overflow = "hidden";
-    const h = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeModal();
     };
-    window.addEventListener("keydown", h);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = "";
-      window.removeEventListener("keydown", h);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [modalOpen]);
 
-  // ---------- Fetch ----------
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchTable = async (
-      table: string,
-      imageField: string,
-      sourceType: SourceType
-    ): Promise<PortfolioItem[]> => {
-      try {
-        const { data, error } = await supabase
-          .from(table)
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (error) return [];
-        if (!data || data.length === 0) return [];
-
-        return data
-          .filter((p: any) => p[imageField])
-          .map((p: any) => {
-            const fallbackImage = String(p[imageField] || "");
-            const galleryImages =
-              sourceType === "design"
-                ? parseGalleryImages(p.gallery, fallbackImage)
-                : [fallbackImage];
-
-            return {
-              id: String(p.id || ""),
-              image: fallbackImage,
-              title: String(p.title || "Untitled"),
-              description: String(p.description || ""),
-              summary: p.summary ? String(p.summary) : "",
-              category: String(p.category || "Uncategorized"),
-              sourceType,
-              videoUrl: p.video_url ? String(p.video_url) : undefined,
-              projectUrl: p.project_url ? String(p.project_url) : undefined,
-              driveUrl: p.drive_url ? String(p.drive_url) : undefined,
-              date: p.date ? String(p.date) : undefined,
-              client: p.client ? String(p.client) : undefined,
-              year: p.year ? String(p.year) : undefined,
-              role: p.role ? String(p.role) : undefined,
-              tools: normalizeStringArray(p.tools),
-              services: normalizeStringArray(p.services),
-              situation: p.situation ? String(p.situation) : undefined,
-              task: p.task ? String(p.task) : undefined,
-              action: p.action ? String(p.action) : undefined,
-              results: p.results ? String(p.results) : undefined,
-              result: p.result ? String(p.result) : undefined,
-              impactLabel: p.impact_label ? String(p.impact_label) : undefined,
-              platform: p.platform ? String(p.platform) : undefined,
-              isFeatured: p.is_featured === true,
-              galleryImages,
-            };
-          });
-      } catch (err) {
-        return [];
-      }
-    };
-
-    const fetchAll = async () => {
-      setLoading(true);
-
-      const [caseStudies, projects, designs, ugc] = await Promise.all([
-        fetchTable("case_studies", "media_url", "case_study"),
-        fetchTable("projects", "media_url", "project"),
-        fetchTable("graphic_designs", "image_url", "design"),
-        fetchTable("ugc_videos", "thumbnail_url", "video"),
-      ]);
-
-      if (cancelled) return;
-
-      const all = [...caseStudies, ...projects, ...designs, ...ugc].sort(
-        (a, b) => {
-          if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
-          return 0;
-        }
-      );
-
-      setItems(all);
-      setLoading(false);
-    };
-
-    fetchAll();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const visibleItems = items.filter((i) => i.sourceType === activeTab);
-
-  const renderVideo = (url: string) => {
-    if (isYouTubeUrl(url)) {
-      return (
-        <iframe
-          src={youtubeEmbedUrl(url)}
-          title="Video"
-          frameBorder={0}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          className="portfolio-modal-video"
-        />
-      );
-    }
-    if (isVimeoUrl(url)) {
-      return (
-        <iframe
-          src={vimeoEmbedUrl(url)}
-          title="Video"
-          frameBorder={0}
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
-          className="portfolio-modal-video"
-        />
-      );
-    }
-    return (
-      <video controls playsInline className="portfolio-modal-video" src={url} />
-    );
-  };
+  const visibleItems = PORTFOLIO_ITEMS.filter(
+    (item) => item.sourceType === activeTab
+  );
 
   const renderDetailField = (
     label: string,
@@ -319,8 +78,6 @@ export default function Portfolio() {
         return "Case Study";
       case "design":
         return "Design Project";
-      case "video":
-        return "UGC Video";
       case "project":
         return "Project";
       default:
@@ -329,8 +86,11 @@ export default function Portfolio() {
   };
 
   return (
-    <section id="portfolio" className="portfolio section" style={{ padding: "80px 0" }}>
-      
+    <section
+      id="portfolio"
+      className="portfolio section"
+      style={{ padding: "80px 0" }}
+    >
       {/* High-Fidelity Responsive Grid Sizing Engine */}
       <style>{`
         .portfolio-grid-layout {
@@ -394,7 +154,7 @@ export default function Portfolio() {
           margin-bottom: 24px;
           font-weight: 500;
         }
-        
+
         /* Interactive CTA Arrow Button styling */
         .portfolio-interactive-btn {
           margin-top: auto;
@@ -429,7 +189,7 @@ export default function Portfolio() {
         /* Highly Optimized Mobile Grid Override */
         @media (max-width: 767px) {
           .portfolio-grid-layout {
-            grid-template-columns: repeat(2, 1fr) !important; /* Force EXACTLY 2 Columns on Mobile */
+            grid-template-columns: repeat(2, 1fr) !important;
             gap: 12px !important;
           }
           .portfolio-content {
@@ -441,7 +201,7 @@ export default function Portfolio() {
             margin: 4px 0 6px 0 !important;
           }
           .portfolio-card p {
-            display: none !important; /* Hide long paragraphs on mobile to maintain clean grid ratios */
+            display: none !important;
           }
           .portfolio-content .category {
             font-size: 9.5px !important;
@@ -462,15 +222,14 @@ export default function Portfolio() {
 
       <SectionTitle
         title="Projects"
-        description="A selection of case studies, marketing projects, visual design suites, and performance UGC videos showcasing results."
+        description="A selection of case studies, marketing projects, and visual design suites showcasing measurable results."
       />
 
       <div className="container">
-        
         {/* Dynamic Filter Navigation Bar */}
         <div className="portfolio-filters-container">
           <ul className="portfolio-filters isotope-filters">
-            {TABS.map((tab) => (
+            {PORTFOLIO_TABS.map((tab) => (
               <li
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
@@ -479,7 +238,7 @@ export default function Portfolio() {
                   fontWeight: "750",
                   textTransform: "uppercase",
                   fontSize: "12.5px",
-                  letterSpacing: "0.5px"
+                  letterSpacing: "0.5px",
                 }}
               >
                 {tab.label}
@@ -489,13 +248,7 @@ export default function Portfolio() {
         </div>
 
         {/* Portfolio Listing Grid */}
-        {loading ? (
-          <div className="d-flex align-items-center justify-content-center py-5">
-            <div className="spinner-border" role="status" style={{ color: ACCENT_ORANGE }}>
-              <span className="visually-hidden">Loading...</span>
-            </div>
-          </div>
-        ) : visibleItems.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div
             style={{
               background: "#ffffff",
@@ -505,7 +258,7 @@ export default function Portfolio() {
               textAlign: "center",
               boxShadow: "0 10px 30px rgba(0,0,0,0.02)",
               maxWidth: "500px",
-              margin: "40px auto 0 auto"
+              margin: "40px auto 0 auto",
             }}
           >
             <i
@@ -513,13 +266,13 @@ export default function Portfolio() {
               style={{ fontSize: "2.5rem", color: ACCENT_ORANGE }}
             />
             <p className="mt-3 mb-1 fw-extrabold text-dark">
-              No {TABS.find((t) => t.key === activeTab)?.label} yet
+              No {PORTFOLIO_TABS.find((t) => t.key === activeTab)?.label} yet
             </p>
           </div>
         ) : (
           <div className="portfolio-grid-layout">
             {visibleItems.map((item) => (
-              <div 
+              <div
                 key={item.id}
                 className="portfolio-card"
                 onClick={() => openModal(item)}
@@ -535,45 +288,13 @@ export default function Portfolio() {
               >
                 {/* Visual Thumbnail Framing */}
                 <div className="portfolio-image">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                  />
-                  {item.sourceType === "video" && (
-                    <span 
-                      className="portfolio-play-badge"
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        display: "grid",
-                        placeItems: "center",
-                        background: "rgba(15, 47, 42, 0.25)",
-                        color: "#ffffff"
-                      }}
-                    >
-                      <span 
-                        style={{
-                          width: "52px",
-                          height: "52px",
-                          borderRadius: "50%",
-                          background: "#ffffff",
-                     
-                          display: "grid",
-                          placeItems: "center",
-                          boxShadow: "0 10px 25px rgba(0,0,0,0.25)"
-                        }}
-                      >
-                        <i className="bi bi-play-fill" style={{ fontSize: "26px", marginLeft: "4px" }} />
-                      </span>
-                    </span>
-                  )}
+                  <img src={item.image} alt={item.title} loading="lazy" />
                 </div>
 
                 {/* Metadata & Typography Details */}
                 <div className="portfolio-content">
                   <div className="d-flex align-items-center justify-content-between mb-1 flex-wrap gap-1">
-                    <span 
+                    <span
                       className="category"
                       style={{
                         fontSize: "11px",
@@ -583,23 +304,23 @@ export default function Portfolio() {
                         background: "rgba(26, 120, 100, 0.06)",
                         padding: "4px 10px",
                         borderRadius: "50px",
-                        letterSpacing: "0.5px"
+                        letterSpacing: "0.5px",
                       }}
                     >
                       {item.category}
                     </span>
                     {item.isFeatured && (
-                      <span 
-                        className="badge" 
-                        style={{ 
-                          backgroundColor: ACCENT_ORANGE, 
+                      <span
+                        className="badge"
+                        style={{
+                          backgroundColor: ACCENT_ORANGE,
                           color: "#ffffff",
                           fontSize: "10px",
                           fontWeight: "800",
                           borderRadius: "50px",
                           padding: "4px 10px",
                           textTransform: "uppercase",
-                          letterSpacing: "0.5px"
+                          letterSpacing: "0.5px",
                         }}
                       >
                         Featured
@@ -608,7 +329,7 @@ export default function Portfolio() {
                   </div>
 
                   <h3>{item.title}</h3>
-                  
+
                   {item.description && (
                     <p>
                       {item.description.length > 90
@@ -624,7 +345,16 @@ export default function Portfolio() {
                     aria-label={`View detailed results for ${item.title}`}
                   >
                     <span>View Project</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                       <polyline points="12 5 19 12 12 19"></polyline>
                     </svg>
@@ -661,11 +391,7 @@ export default function Portfolio() {
 
             <div className="portfolio-modal-body">
               {/* ----- Media Rendering Frame ----- */}
-              {selectedItem.sourceType === "video" && selectedItem.videoUrl ? (
-                <div className="portfolio-modal-media">
-                  {renderVideo(selectedItem.videoUrl)}
-                </div>
-              ) : selectedItem.sourceType === "design" &&
+              {selectedItem.sourceType === "design" &&
                 selectedItem.galleryImages.length > 0 ? (
                 <div className="portfolio-modal-media d-flex flex-column gap-3">
                   <div className="portfolio-modal-gallery-main">
@@ -717,9 +443,7 @@ export default function Portfolio() {
                 <span className="portfolio-modal-category">
                   {getSourceTypeLabel(selectedItem.sourceType)}
                 </span>
-                <h2 className="portfolio-modal-title">
-                  {selectedItem.title}
-                </h2>
+                <h2 className="portfolio-modal-title">{selectedItem.title}</h2>
 
                 {selectedItem.summary && (
                   <div className="portfolio-modal-section">
@@ -751,9 +475,17 @@ export default function Portfolio() {
                         <div className="d-flex flex-column gap-3 mt-3">
                           {selectedItem.situation && (
                             <div>
-                              <h5 className="fw-semibold mb-1" style={{ color: DEEP_EMERALD }}>Situation</h5>
+                              <h5
+                                className="fw-semibold mb-1"
+                                style={{ color: DEEP_EMERALD }}
+                              >
+                                Situation
+                              </h5>
                               <div
-                                style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}
+                                style={{
+                                  whiteSpace: "pre-line",
+                                  lineHeight: 1.8,
+                                }}
                               >
                                 {selectedItem.situation}
                               </div>
@@ -761,9 +493,17 @@ export default function Portfolio() {
                           )}
                           {selectedItem.task && (
                             <div>
-                              <h5 className="fw-semibold mb-1" style={{ color: DEEP_EMERALD }}>Task</h5>
+                              <h5
+                                className="fw-semibold mb-1"
+                                style={{ color: DEEP_EMERALD }}
+                              >
+                                Task
+                              </h5>
                               <div
-                                style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}
+                                style={{
+                                  whiteSpace: "pre-line",
+                                  lineHeight: 1.8,
+                                }}
                               >
                                 {selectedItem.task}
                               </div>
@@ -771,9 +511,17 @@ export default function Portfolio() {
                           )}
                           {selectedItem.action && (
                             <div>
-                              <h5 className="fw-semibold mb-1" style={{ color: DEEP_EMERALD }}>Action</h5>
+                              <h5
+                                className="fw-semibold mb-1"
+                                style={{ color: DEEP_EMERALD }}
+                              >
+                                Action
+                              </h5>
                               <div
-                                style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}
+                                style={{
+                                  whiteSpace: "pre-line",
+                                  lineHeight: 1.8,
+                                }}
                               >
                                 {selectedItem.action}
                               </div>
@@ -781,9 +529,17 @@ export default function Portfolio() {
                           )}
                           {(selectedItem.results || selectedItem.result) && (
                             <div>
-                              <h5 className="fw-semibold mb-1" style={{ color: ACCENT_ORANGE }}>Results</h5>
+                              <h5
+                                className="fw-semibold mb-1"
+                                style={{ color: ACCENT_ORANGE }}
+                              >
+                                Results
+                              </h5>
                               <div
-                                style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}
+                                style={{
+                                  whiteSpace: "pre-line",
+                                  lineHeight: 1.8,
+                                }}
                               >
                                 {selectedItem.results || selectedItem.result}
                               </div>
@@ -801,14 +557,26 @@ export default function Portfolio() {
                       {renderDetailList("Tools", selectedItem.tools)}
                       {selectedItem.driveUrl && (
                         <li>
-                          <strong>Google Drive</strong>
+                          <strong>
+                            {selectedItem.driveUrl.includes("google.com")
+                              ? "Google Drive"
+                              : "Presentation"}
+                          </strong>
                           <a
                             href={selectedItem.driveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            <i className="bi bi-google me-1" />
-                            View Full Case Study on Google Drive
+                            <i
+                              className={`bi ${
+                                selectedItem.driveUrl.includes("google.com")
+                                  ? "bi-google"
+                                  : "bi-box-arrow-up-right"
+                              } me-1`}
+                            />
+                            {selectedItem.driveUrl.includes("google.com")
+                              ? "View Full Case Study on Google Drive"
+                              : "View Full Case Study Presentation"}
                           </a>
                         </li>
                       )}
@@ -865,42 +633,6 @@ export default function Portfolio() {
                         >
                           <i className="bi bi-google me-1" />
                           View Design Files on Google Drive
-                        </a>
-                      </li>
-                    )}
-                  </ul>
-                )}
-
-                {/* UGC Performance Videos Details Grid */}
-                {selectedItem.sourceType === "video" && (
-                  <ul className="portfolio-modal-details">
-                    {renderDetailField("Platform", selectedItem.platform)}
-                    {renderDetailField("Date", selectedItem.date)}
-                    {selectedItem.videoUrl &&
-                      !isYouTubeUrl(selectedItem.videoUrl) &&
-                      !isVimeoUrl(selectedItem.videoUrl) && (
-                        <li>
-                          <strong>Video URL</strong>
-                          <a
-                            href={selectedItem.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <i className="bi bi-play-circle me-1" />
-                            {selectedItem.videoUrl}
-                          </a>
-                        </li>
-                      )}
-                    {selectedItem.driveUrl && (
-                      <li>
-                        <strong>Google Drive</strong>
-                        <a
-                          href={selectedItem.driveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <i className="bi bi-google me-1" />
-                          View Video Files on Google Drive
                         </a>
                       </li>
                     )}

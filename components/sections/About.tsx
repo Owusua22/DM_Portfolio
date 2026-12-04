@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import SectionTitle from "@/components/SectionTitle";
+import { SITE_CONFIG } from "@/data/site";
 
 /* ------------------------------------------------------------------ */
 /*  Tokens                                                             */
@@ -456,8 +457,7 @@ export default function About() {
                 View My Work
               </CtaButton>
               <CtaButton
-                 href="https://docs.google.com/document/d/1Pmcbvd40JZOOOif5ZDMEN1pvnzQQ4RLF/edit?usp=sharing&ouid=107535406430937442471&rtpof=true&sd=true"
- 
+                href={SITE_CONFIG.cvUrl}
                 label="Download Sarah Nkansah's CV"
                 variant="outline"
                 fullWidth={isMobile}

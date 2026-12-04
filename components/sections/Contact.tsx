@@ -1,30 +1,9 @@
 import ContactForm from "@/components/ContactForm";
 import SectionTitle from "@/components/SectionTitle";
+import { CONTACT_METHODS, SITE_CONFIG } from "@/data/site";
 
 export default function Contact() {
-  const contactMethods = [
-    {
-      icon: "bi-envelope-at",
-      label: "Email Me",
-      value: "nanaowusua1996@gmail.com",
-      href: "mailto:nanaowusua1996@gmail.com",
-      badge: "Fastest response",
-    },
-    {
-      icon: "bi-whatsapp",
-      label: "WhatsApp",
-      value: "+233 54 411 1246",
-      href: "https://wa.me/233544111246",
-      badge: "Chat directly",
-    },
-    {
-      icon: "bi-geo-alt",
-      label: "Location",
-      value: "Ghana (GMT / UTC+0)",
-      href: null,
-      badge: "Remote worldwide",
-    },
-  ];
+  const contactMethods = CONTACT_METHODS;
 
   return (
     <section id="contact" className="contact section py-5 light-background">
@@ -148,7 +127,7 @@ export default function Contact() {
                       discuss your project.
                     </p>
                     <a
-                      href="https://calendly.com/nanaowusua1996"
+                      href={SITE_CONFIG.calendlyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-light btn-sm px-4 py-2 fw-semibold rounded-pill d-inline-flex align-items-center gap-2 shadow-sm"

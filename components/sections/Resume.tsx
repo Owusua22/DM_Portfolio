@@ -1,111 +1,6 @@
 import SectionTitle from "@/components/SectionTitle";
-
-type TimelineItem = {
-  company: string;
-  period: string;
-  position: string;
-  description: string;
-  achievements?: string[];
-  delay: string;
-};
-
-const EXPERIENCE: TimelineItem[] = [
- {
-company: "Generation Ghana",
-
-period: "May 2026 – Present",
-
-position: "Digital Marketing Bootcamp Trainee",
-
-description:
-"Gaining hands-on experience in SEO, content strategy, social media and campaign planning through practical projects and real client briefs.",
-
-achievements: [
-"Conducted keyword research and SEO audits to identify content opportunities, technical issues and areas for improving online visibility.",
-
-
-"Developed practical content strategies and content calendars based on audience needs, search intent and business goals.",
-
-"Created an SEO audit for an e-commerce business, reviewing keywords, titles, meta descriptions, headings, image optimisation and internal linking.",
-
-"Worked with a team to develop and present digital campaign strategies, turning research and audience insights into practical marketing ideas."
-
-
-],
-
-delay: "200",
-},
-
-{
-
-company: "Wemomprenuer",
-
-period: "2023 – Present",
-
-position: "Social Media Manager",
-
-description:
-"Manage the brand's social media presence by planning content, creating engaging posts and helping maintain a consistent online presence.",
-
-achievements: [
-"Created and managed content calendars to keep the brand's social media activity consistent and relevant.",
-
-
-"Developed social media content around audience interests, brand messaging and key business objectives.",
-
-"Used platform insights and engagement data to understand what content resonated with the audience and adjust future content accordingly.",
-
-"Supported campaign planning and promotional activities by combining creative content with practical audience-focused strategies."
-],
-delay: "300",
-},
-
-
-  
-];
-
-const EDUCATION: TimelineItem[] = [
-  {
-    company: "Generation Ghana",
-    period: "May 2026 – Present",
-    position: "Digital Marketing Bootcamp",
-    description:
-      "Practical training focused on SEO, content strategy, social media marketing, analytics, audience research, and digital campaign planning.",
-    delay: "200",
-  },
-  {
-    company: "ALX",
-    period: "2024",
-    position: "AI Career Essentials",
-    description:
-      "Developed practical knowledge of artificial intelligence, digital productivity, problem-solving, and future-ready workplace skills.",
-    delay: "300",
-  },
-  {
-    company: "Google / Coursera",
-    period: "2024",
-    position: "Google Ads",
-    description:
-      "Training in search advertising, campaign structure, keyword targeting, ad creation, and performance optimization.",
-    delay: "300",
-  },
-  {
-    company: "Accra Technical University",
-    period: "2023 – 2024",
-    position: "Bachelor of Technology in Secretaryship and Management Studies",
-    description:
-      "Advanced studies in management, communication, administration, business operations, and organizational support.",
-    delay: "400",
-  },
-  {
-    company: "Accra Technical University",
-    period: "2019 – 2023",
-    position: "Bilingual Secretaryship and Management Studies",
-    description:
-      "Built a strong foundation in business communication, office administration, professional writing, and management support.",
-    delay: "500",
-  },
-];
+import { EDUCATION, EXPERIENCE, SITE_CONFIG } from "@/data/site";
+import type { TimelineItem } from "@/lib/types";
 
 function DownloadIcon() {
   return (
@@ -224,8 +119,9 @@ export default function Resume() {
           data-aos-delay="150"
         >
           <a
-             href="https://docs.google.com/document/d/1Pmcbvd40JZOOOif5ZDMEN1pvnzQQ4RLF/edit?usp=sharing&ouid=107535406430937442471&rtpof=true&sd=true"
-    target="_blank"
+            href={SITE_CONFIG.cvUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             download="Sarah-Nkansah-Full-Resume.pdf"
             aria-label="Download Sarah Nkansah's full resume"
             style={{
